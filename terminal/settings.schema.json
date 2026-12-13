@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "shell": {
+      "type": "string",
+      "title": "Shell",
+      "description": "Shell program to launch ($SHELL uses the user's login shell).",
+      "enum": [
+        "$SHELL",
+        "bash",
+        "zsh",
+        "fish",
+        "sh",
+        "pwsh",
+        "powershell",
+        "cmd.exe"
+      ],
+      "default": "$SHELL",
+      "x-order": 1
+    },
+    "args": {
+      "type": "array",
+      "title": "Arguments",
+      "description": "Extra arguments passed to the shell when starting a session.",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "x-order": 2
+    }
+  },
+  "additionalProperties": false
+}

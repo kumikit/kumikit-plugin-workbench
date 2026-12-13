@@ -1,0 +1,25 @@
+# Read-only file explorer, search and watcher core plugin (ADR 0040, ADR 0050, issue #64).
+id = "kumikit.files"
+name = "Files"
+version = "0.1.0"
+description = "Read-only file tree listing, file reading, fuzzy path finding, full-text search and change notifications."
+license = "MIT"
+repository = "https://github.com/kumikit/kumikit-plugin-workbench"
+kind = ["integration"]
+api = "^0.2"
+
+[runtime]
+wasm = "plugin.wasm"
+worlds = ["kumikit:plugin/plugin@0.2.0"]
+
+[permissions]
+files = "read-workspace"
+
+[contributes]
+methods = [
+  { name = "list", scope = "workspace" },
+  { name = "read", scope = "workspace" },
+  { name = "find", scope = "workspace" },
+  { name = "search", scope = "workspace" },
+]
+topics = [{ name = "changes", scope = "workspace" }]

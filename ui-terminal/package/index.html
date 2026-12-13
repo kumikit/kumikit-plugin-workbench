@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Terminal</title>
+  <link rel="stylesheet" href="dist/xterm.css">
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <div id="terminal-view" class="terminal-root" hidden>
+    <div id="banner" class="banner" role="alert" hidden></div>
+    <div id="term" class="term-host" tabindex="0" aria-label="Interactive terminal"></div>
+  </div>
+  <main id="settings-view" class="settings-root" hidden>
+    <h1 class="settings-title">Terminal appearance</h1>
+    <p class="settings-subtitle">Saved on this device for all terminal views.</p>
+    <form id="settings-form" class="settings-form">
+      <label class="field">
+        <span class="field-label">Font size (px)</span>
+        <input id="setting-font-size" class="input" type="number" min="8" max="32" step="1" required>
+      </label>
+      <label class="field">
+        <span class="field-label">Font family</span>
+        <input id="setting-font-family" class="input" type="text" placeholder="Use theme monospace font">
+      </label>
+      <label class="field">
+        <span class="field-label">Scrollback lines</span>
+        <input id="setting-scrollback" class="input" type="number" min="100" max="100000" step="100" required>
+      </label>
+      <div class="settings-actions">
+        <button id="settings-save" type="submit" class="btn btn-primary">Save</button>
+        <button id="settings-reset" type="button" class="btn">Reset defaults</button>
+        <span id="settings-status" class="status-text" role="status" aria-live="polite"></span>
+      </div>
+    </form>
+  </main>
+  <script type="module" src="dist/panel.js"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# Sandboxed Level 2 panel for the file explorer, search and file preview (issue #64).
+id = "kumikit.ui-files"
+name = "Files"
+version = "0.1.0"
+description = "Browse, search and preview files in the active workspace or thread worktree."
+license = "MIT"
+repository = "https://github.com/kumikit/kumikit-plugin-workbench"
+kind = ["ui"]
+# Targets the K1 nightly bridge (UI SDK 0.1.14, reported as 0.1.12 in v0.2.0-nightly.20261213).
+api = "^0.1.12"
+
+[requires]
+core = ["kumikit.files@^0.1"]
+
+[ui]
+entry = "index.html"
+isolation = "iframe"
+network = []
+
+[contributes]
+slots = [
+  { slot = "inspector.tab", id = "files", title = "Files", placements = ["inspector.tab", "sidebar.section"] },
+  { slot = "view", id = "file", title = "File", palette = false },
+]
