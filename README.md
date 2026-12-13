@@ -15,6 +15,12 @@ First-party workbench plugins for [Kumikit](https://github.com/kumikit/kumikit):
 - **`kumikit.ui-files`** (`ui-files/`): Level 2 sandboxed panel (`inspector.tab` "Files" and
   `view` "file" preview) with Tree and Search modes, keyboard navigation, composer `@path`
   insertion, syntax-highlighted code, sanitized Markdown and image previews.
+- **`kumikit.ui-browser`** (`ui-browser/`): Level 3 inline UI plugin (`webview`, `ports`,
+  `automate` grants) contributing the `browser` view (address bar, back/forward/reload, open
+  externally, start page from `proxy.listeners` with on-demand Refresh, localhost routing via
+  `ctx.ui.openPort`, element picking into the composer via `ctx.composer.insert`) and 8 client
+  agent tools (`navigate`, `read`, `click`, `type`, `back`, `forward`, `reload`, `screenshot`),
+  with a browser-client fallback when webviews are unavailable.
 
 ## Build and test
 
@@ -32,10 +38,10 @@ KUMIKIT_DIR=../kumikit cargo test -p kumikit-workbench-e2e
 `KUMIKIT_DIR` points to the extracted `kumikit-test-kit` of the pinned Kumikit release (set by
 `setup-kumikit` in CI), or a built local `../kumikit` checkout.
 
-UI panels (TypeScript, Vite, Vitest):
+UI plugins (TypeScript, Vite, Vitest):
 
 ```sh
-for dir in ui-terminal ui-files; do
+for dir in ui-terminal ui-files ui-browser; do
   (
     cd "$dir"
     npm ci

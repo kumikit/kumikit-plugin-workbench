@@ -1,0 +1,277 @@
+/* kumikit.ui-browser styles: uses only Kumikit theme tokens (--kk-*). */
+
+.kk-browser-root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  background: var(--kk-surface-panel);
+  color: var(--kk-text-primary);
+  font-family: var(--kk-font-ui);
+  font-size: var(--kk-font-size-base);
+  line-height: var(--kk-line-height-base);
+}
+
+.kk-browser-root [hidden] {
+  display: none !important;
+}
+
+.kk-browser-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--kk-border-subtle);
+  background: var(--kk-surface-card);
+  flex-shrink: 0;
+}
+
+.kk-browser-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.kk-browser-form {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.kk-browser-address {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--kk-font-mono);
+  font-size: var(--kk-font-size-small);
+  color: var(--kk-text-primary);
+  background: var(--kk-surface-input);
+  border: 1px solid var(--kk-border-subtle);
+  border-radius: var(--kk-radius-small);
+  padding: 4px 8px;
+}
+
+.kk-browser-address::placeholder {
+  color: var(--kk-text-muted);
+}
+
+.kk-browser-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.kk-browser-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-family: var(--kk-font-ui);
+  font-size: var(--kk-font-size-small);
+  color: var(--kk-text-primary);
+  background: var(--kk-surface-raised);
+  border: 1px solid var(--kk-border-subtle);
+  border-radius: var(--kk-radius-small);
+  padding: 4px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--kk-motion-duration-short) var(--kk-motion-ease-out);
+}
+
+.kk-browser-btn:hover:not(:disabled) {
+  background: var(--kk-surface-hover);
+}
+
+.kk-browser-btn:disabled {
+  color: var(--kk-text-muted);
+  cursor: default;
+}
+
+.kk-browser-btn[aria-pressed='true'] {
+  background: var(--kk-accent-tint);
+  border-color: var(--kk-accent);
+  color: var(--kk-accent);
+}
+
+.kk-browser-btn-primary {
+  background: var(--kk-accent);
+  border-color: var(--kk-accent);
+  color: var(--kk-text-on-accent);
+}
+
+.kk-browser-btn-primary:hover:not(:disabled) {
+  background: var(--kk-accent-hover);
+}
+
+.kk-browser-btn:focus-visible,
+.kk-browser-address:focus-visible,
+.kk-browser-listener:focus-visible {
+  outline: 2px solid var(--kk-focus);
+  outline-offset: 1px;
+}
+
+.kk-browser-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  font-size: var(--kk-font-size-small);
+  border-bottom: 1px solid var(--kk-border-subtle);
+  background: var(--kk-state-info-tint);
+  color: var(--kk-state-info);
+  flex-shrink: 0;
+}
+
+.kk-browser-banner[data-tone='warning'] {
+  background: var(--kk-state-warning-tint);
+  color: var(--kk-state-warning);
+}
+
+.kk-browser-banner[data-tone='danger'] {
+  background: var(--kk-state-danger-tint);
+  color: var(--kk-state-danger);
+}
+
+.kk-browser-banner-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.kk-browser-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+}
+
+.kk-browser-webview {
+  flex: 1;
+  min-height: 120px;
+  width: 100%;
+  background: var(--kk-surface-panel);
+}
+
+.kk-browser-start {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 720px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.kk-browser-start-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kk-browser-start-title {
+  margin: 0;
+  font-size: var(--kk-font-size-title);
+  font-weight: var(--kk-font-weight-strong);
+  color: var(--kk-text-primary);
+}
+
+.kk-browser-start-hint {
+  margin: 0;
+  font-size: var(--kk-font-size-small);
+  color: var(--kk-text-secondary);
+}
+
+.kk-browser-listeners {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kk-browser-listener {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  text-align: left;
+  font-family: var(--kk-font-mono);
+  font-size: var(--kk-font-size-base);
+  color: var(--kk-text-primary);
+  background: var(--kk-surface-card);
+  border: 1px solid var(--kk-border-subtle);
+  border-radius: var(--kk-radius-medium);
+  box-shadow: var(--kk-shadow-card);
+  cursor: pointer;
+  transition: background var(--kk-motion-duration-short) var(--kk-motion-ease-out);
+}
+
+.kk-browser-listener:hover {
+  background: var(--kk-surface-hover);
+  border-color: var(--kk-border-strong);
+}
+
+.kk-browser-listener-open {
+  font-family: var(--kk-font-ui);
+  font-size: var(--kk-font-size-small);
+  color: var(--kk-text-link);
+  flex-shrink: 0;
+}
+
+.kk-browser-empty,
+.kk-browser-error {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--kk-radius-medium);
+  font-size: var(--kk-font-size-small);
+  border: 1px solid var(--kk-border-subtle);
+}
+
+.kk-browser-empty {
+  background: var(--kk-surface-card);
+  color: var(--kk-text-secondary);
+}
+
+.kk-browser-error {
+  background: var(--kk-state-danger-tint);
+  color: var(--kk-state-danger);
+  border-color: var(--kk-state-danger);
+}
+
+.kk-browser-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px;
+  background: var(--kk-surface-card);
+  border: 1px solid var(--kk-border-subtle);
+  border-radius: var(--kk-radius-medium);
+  box-shadow: var(--kk-shadow-card);
+}
+
+.kk-browser-fallback-url {
+  font-family: var(--kk-font-mono);
+  font-size: var(--kk-font-size-small);
+  color: var(--kk-text-secondary);
+  word-break: break-all;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kk-browser-root * {
+    transition: none !important;
+  }
+}

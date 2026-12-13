@@ -50,11 +50,24 @@ def format_version_block(m: dict, url: str, sha256: str) -> str:
         iso = ui.get("isolation", "inline")
         net = sorted(ui.get("network", []))
         req_core = sorted(m.get("requires", {}).get("core", []))
+        tools = sorted(
+            t["name"]
+            for t in m.get("contributes", {}).get("tools", [])
+            if isinstance(t, dict) and isinstance(t.get("name"), str)
+        )
         lines.append(f"isolation = {q(iso)}")
         if net:
             lines.append(f"network = {qlist(net)}")
         if req_core:
             lines.append(f"requires-core = {qlist(req_core)}")
+        if ui.get("webview"):
+            lines.append("webview = true")
+        if ui.get("ports"):
+            lines.append("ports = true")
+        if ui.get("automate"):
+            lines.append("automate = true")
+        if tools:
+            lines.append(f"tools = {qlist(tools)}")
     else:
         p = m.get("permissions", {})
         lines.append("")

@@ -63,6 +63,13 @@ jobs:
           npm ci
           npm test
           npm run build
+      - name: Build and test kumikit.ui-browser plugin
+        if: hashFiles('ui-browser/package.json') != ''
+        working-directory: ui-browser
+        run: |
+          npm ci
+          npm test
+          npm run build
       - name: End-to-end tests and package check
         run: |
           if [ -f e2e/Cargo.toml ]; then

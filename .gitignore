@@ -7,3 +7,5 @@ ui-terminal/node_modules
 ui-terminal/package/dist
 ui-files/node_modules
 ui-files/package/dist
+ui-browser/node_modules
+ui-browser/package/dist
