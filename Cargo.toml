@@ -12,8 +12,8 @@ repository = "https://github.com/kumikit/kumikit-plugin-workbench"
 publish = false
 
 [workspace.dependencies]
-# Pinned to the K1 nightly commit of kumikit/kumikit; scripts/pin.sh moves every pin together.
-kumikit-plugin = { git = "https://github.com/kumikit/kumikit", rev = "d336357c48570c564912a41ab55896ad97490eef" }
+# Pinned to the K2 nightly commit of kumikit/kumikit; scripts/pin.sh moves every pin together.
+kumikit-plugin = { git = "https://github.com/kumikit/kumikit", rev = "91b4e3bc041b60e94770e676eeb10b4640aeeec2" }
 serde_json = "1.0.154"
 
 [workspace.lints.rust]

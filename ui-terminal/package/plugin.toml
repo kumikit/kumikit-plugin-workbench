@@ -6,8 +6,8 @@ description = "Interactive terminal tabs powered by xterm.js and kernel-owned PT
 license = "MIT"
 repository = "https://github.com/kumikit/kumikit-plugin-workbench"
 kind = ["ui"]
-# Targets the K1 nightly bridge (UI SDK 0.1.14, reported as 0.1.12 in v0.2.0-nightly.20261213).
-api = "^0.1.12"
+# Targets the K2 nightly UI SDK (0.1.15, v0.2.0-nightly.20261213.1).
+api = "^0.1.14"
 
 [requires]
 core = ["kumikit.terminal@^0.1"]
