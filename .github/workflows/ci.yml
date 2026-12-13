@@ -19,7 +19,7 @@ jobs:
           node-version: 24
       - uses: Swatinem/rust-cache@v2
         if: hashFiles('Cargo.lock') != ''
-      - uses: kumikit/kumikit/.github/actions/setup-kumikit@v0.2.0-nightly.20261213
+      - uses: kumikit/kumikit/.github/actions/setup-kumikit@v0.2.0-nightly.20261213.1
         with:
           tools: kumikit,test-kit
       - name: Check scripts and pinned CLI
@@ -59,6 +59,13 @@ jobs:
       - name: Build and test kumikit.ui-files panel
         if: hashFiles('ui-files/package.json') != ''
         working-directory: ui-files
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Build and test kumikit.ui-browser plugin
+        if: hashFiles('ui-browser/package.json') != ''
+        working-directory: ui-browser
         run: |
           npm ci
           npm test

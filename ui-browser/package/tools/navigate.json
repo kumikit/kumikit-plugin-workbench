@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["url"],
+  "properties": {
+    "url": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8192,
+      "description": "URL, hostname, or localhost port to open (for example http://localhost:5173, localhost:3000, :5173, or https://example.com)."
+    }
+  }
+}

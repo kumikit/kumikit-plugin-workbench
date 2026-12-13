@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["selector", "text"],
+  "properties": {
+    "selector": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "description": "CSS selector matching the text field or editable element."
+    },
+    "text": {
+      "type": "string",
+      "maxLength": 65536,
+      "description": "Text value to set on the element."
+    }
+  }
+}

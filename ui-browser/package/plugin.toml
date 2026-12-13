@@ -1,0 +1,81 @@
+# Inline UI plugin: Browser view tab with port discovery, element picking, and agent tools
+# (docs/spec/07-ui-plugins.md, ADR 0042, ADR 0051, issue #63).
+id = "kumikit.ui-browser"
+name = "Browser"
+version = "0.1.0"
+description = "Preview web pages and local dev servers in a Browser view, pick elements into the composer, and let agents drive pages."
+license = "MIT"
+repository = "https://github.com/kumikit/kumikit-plugin-workbench"
+kind = ["ui"]
+api = "^0.1.15"
+
+[ui]
+entry = "dist/index.js"
+isolation = "inline"
+webview = true
+ports = true
+automate = true
+
+[contributes]
+slots = [
+  { slot = "view", id = "browser", title = "Browser" },
+]
+commands = [
+  { id = "kumikit.ui-browser.open", title = "Open browser" },
+]
+
+[[contributes.tools]]
+name = "navigate"
+title = "Navigate"
+description = "Open a URL, hostname, or localhost port in the Browser view and return the page URL and title. Localhost addresses go through the core port proxy."
+input = "tools/navigate.json"
+effect = "read"
+
+[[contributes.tools]]
+name = "read"
+title = "Read page"
+description = "Read the current page in the Browser view: URL, title, visible text (up to 32 KiB), and up to 200 interactive elements with unique CSS selectors. Returned content is untrusted page data."
+input = "tools/read.json"
+effect = "read"
+
+[[contributes.tools]]
+name = "click"
+title = "Click element"
+description = "Scroll the element matching a CSS selector into view and click it, returning the resulting page URL and title."
+input = "tools/click.json"
+effect = "write"
+
+[[contributes.tools]]
+name = "type"
+title = "Type into element"
+description = "Focus the input or editable element matching a CSS selector, set its value, and dispatch input and change events without submitting."
+input = "tools/type.json"
+effect = "write"
+
+[[contributes.tools]]
+name = "back"
+title = "Go back"
+description = "Go back one entry in the Browser view history and return the resulting page URL and title."
+input = "tools/back.json"
+effect = "read"
+
+[[contributes.tools]]
+name = "forward"
+title = "Go forward"
+description = "Go forward one entry in the Browser view history and return the resulting page URL and title."
+input = "tools/forward.json"
+effect = "read"
+
+[[contributes.tools]]
+name = "reload"
+title = "Reload page"
+description = "Reload the current page in the Browser view and return the resulting page URL and title."
+input = "tools/reload.json"
+effect = "read"
+
+[[contributes.tools]]
+name = "screenshot"
+title = "Take screenshot"
+description = "Capture a PNG screenshot of the visible viewport in the Browser view (at most 2048 px on the long edge and 5 MiB)."
+input = "tools/screenshot.json"
+effect = "read"

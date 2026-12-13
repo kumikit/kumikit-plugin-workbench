@@ -109,7 +109,7 @@ dependencies = [
 [[package]]
 name = "kumikit-plugin"
 version = "0.1.1"
-source = "git+https://github.com/kumikit/kumikit?rev=d336357c48570c564912a41ab55896ad97490eef#d336357c48570c564912a41ab55896ad97490eef"
+source = "git+https://github.com/kumikit/kumikit?rev=91b4e3bc041b60e94770e676eeb10b4640aeeec2#91b4e3bc041b60e94770e676eeb10b4640aeeec2"
 dependencies = [
  "wasip2",
  "wit-bindgen 0.61.1",

@@ -61,7 +61,7 @@ jobs:
         with:
           node-version: 24
       - uses: Swatinem/rust-cache@v2
-      - uses: kumikit/kumikit/.github/actions/setup-kumikit@v0.2.0-nightly.20261213
+      - uses: kumikit/kumikit/.github/actions/setup-kumikit@v0.2.0-nightly.20261213.1
         with:
           tools: kumikit,test-kit
       - name: Build kumikit.terminal WASM (if releasing)
@@ -103,6 +103,18 @@ jobs:
           case " $PLUGINS " in
             *" kumikit.ui-files "*)
               cd ui-files
+              npm ci
+              npm test
+              npm run build
+              ;;
+          esac
+      - name: Build kumikit.ui-browser plugin (if releasing)
+        env:
+          PLUGINS: ${{ needs.detect.outputs.plugins }}
+        run: |
+          case " $PLUGINS " in
+            *" kumikit.ui-browser "*)
+              cd ui-browser
               npm ci
               npm test
               npm run build

@@ -6,7 +6,7 @@
 set -eu
 
 KUMIKIT_BIN=${KUMIKIT_BIN:-kumikit}
-MANIFESTS="terminal/plugin.toml ui-terminal/package/plugin.toml files/plugin.toml ui-files/package/plugin.toml"
+MANIFESTS="terminal/plugin.toml ui-terminal/package/plugin.toml files/plugin.toml ui-files/package/plugin.toml ui-browser/package/plugin.toml"
 
 read_field() {
   python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))[sys.argv[2]])' "$1" "$2"
@@ -94,5 +94,17 @@ if [ -f "ui-files/package/plugin.toml" ]; then
       exit 1
     fi
     "$KUMIKIT_BIN" plugin pack ui-files/package -o "$OUT/$id-$ver.kkp"
+  fi
+fi
+
+if [ -f "ui-browser/package/plugin.toml" ]; then
+  id=$(read_field "ui-browser/package/plugin.toml" id)
+  ver=$(read_field "ui-browser/package/plugin.toml" version)
+  if want_id "$id"; then
+    if [ ! -f "ui-browser/package/dist/index.js" ]; then
+      echo "missing ui-browser/package/dist/index.js — run: (cd ui-browser && npm run build)" >&2
+      exit 1
+    fi
+    "$KUMIKIT_BIN" plugin pack ui-browser/package -o "$OUT/$id-$ver.kkp"
   fi
 fi
