@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Files</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <div id="explorer-view" class="explorer-root" hidden>
+    <header class="top-bar">
+      <div class="segmented" role="tablist" aria-label="Explorer mode">
+        <button id="mode-tree" type="button" class="seg-btn" role="tab" aria-selected="true">Files</button>
+        <button id="mode-search" type="button" class="seg-btn" role="tab" aria-selected="false">Search</button>
+      </div>
+      <div class="top-actions">
+        <label class="toggle-ignored" title="Show gitignored files">
+          <input id="show-ignored" type="checkbox">
+          <span>Ignored</span>
+        </label>
+        <button id="refresh-tree" type="button" class="btn" title="Refresh">Refresh</button>
+      </div>
+    </header>
+
+    <section id="tree-pane" class="pane">
+      <div class="filter-bar">
+        <input id="tree-filter" class="input" type="search" placeholder="Filter loaded files (Enter to find across project)" aria-label="Filter files">
+      </div>
+      <p id="tree-status" class="status-msg" role="status" hidden></p>
+      <div id="find-results" class="find-results" hidden></div>
+      <div id="tree-host" class="tree-host" tabindex="0" role="tree" aria-label="Project files"></div>
+    </section>
+
+    <section id="search-pane" class="pane" hidden>
+      <form id="search-form" class="search-controls">
+        <div class="search-row">
+          <input id="search-query" class="input" type="search" placeholder="Search in files…" aria-label="Search query">
+          <button id="search-run" type="submit" class="btn btn-primary">Search</button>
+        </div>
+        <div class="search-toggles">
+          <label class="flag"><input id="opt-regex" type="checkbox"> <span>.*</span></label>
+          <label class="flag"><input id="opt-case" type="checkbox"> <span>Aa</span></label>
+          <label class="flag"><input id="opt-word" type="checkbox"> <span>\b</span></label>
+        </div>
+        <div class="glob-row">
+          <input id="opt-include" class="input input-sm" type="text" placeholder="Include globs (e.g. src/**, *.rs)" aria-label="Include globs">
+          <input id="opt-exclude" class="input input-sm" type="text" placeholder="Exclude globs (e.g. dist/**)" aria-label="Exclude globs">
+        </div>
+      </form>
+      <p id="search-status" class="status-msg" role="status" hidden></p>
+      <div id="search-results" class="search-results"></div>
+    </section>
+
+    <div id="context-menu" class="context-menu" role="menu" hidden>
+      <button type="button" class="menu-item" role="menuitem" data-action="open">Open</button>
+      <button type="button" class="menu-item" role="menuitem" data-action="copy-path">Copy path</button>
+      <button type="button" class="menu-item" role="menuitem" data-action="copy-rel">Copy relative path</button>
+      <button type="button" class="menu-item" role="menuitem" data-action="insert-composer">Insert @path in composer</button>
+    </div>
+  </div>
+
+  <div id="preview-view" class="preview-root" hidden>
+    <header class="preview-bar">
+      <span id="preview-path" class="preview-path"></span>
+      <div class="preview-actions">
+        <button id="preview-toggle-md" type="button" class="btn" hidden>Source</button>
+        <button id="preview-copy-rel" type="button" class="btn">Copy path</button>
+        <button id="preview-insert" type="button" class="btn">@ Insert</button>
+      </div>
+    </header>
+    <p id="preview-notice" class="notice" role="status" hidden></p>
+    <main id="preview-body" class="preview-body"></main>
+  </div>
+
+  <script type="module" src="dist/panel.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# Core plugin opening kernel-owned interactive PTY shells (ADR 0041, issue #62).
+id = "kumikit.terminal"
+name = "Terminal"
+version = "0.1.0"
+description = "Opens kernel-owned interactive PTY shells in the active workspace or thread worktree."
+license = "MIT"
+repository = "https://github.com/kumikit/kumikit-plugin-workbench"
+kind = ["integration"]
+api = "^0.2"
+
+[runtime]
+wasm = "plugin.wasm"
+worlds = ["kumikit:plugin/plugin@0.2.0"]
+
+[permissions]
+pty = ["$SHELL", "bash", "zsh", "fish", "sh", "pwsh", "powershell", "cmd.exe"]
+
+[contributes]
+methods = [{ name = "open", scope = "workspace" }]
+settings = "settings.schema.json"

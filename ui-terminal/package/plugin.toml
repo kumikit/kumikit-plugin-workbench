@@ -1,0 +1,28 @@
+# Sandboxed Level 2 panel for interactive terminals (docs/spec/07-ui-plugins.md, ADR 0041, issue #62).
+id = "kumikit.ui-terminal"
+name = "Terminal"
+version = "0.1.0"
+description = "Interactive terminal tabs powered by xterm.js and kernel-owned PTY sessions from kumikit.terminal."
+license = "MIT"
+repository = "https://github.com/kumikit/kumikit-plugin-workbench"
+kind = ["ui"]
+# Targets the K1 nightly bridge (UI SDK 0.1.14, reported as 0.1.12 in v0.2.0-nightly.20261213).
+api = "^0.1.12"
+
+[requires]
+core = ["kumikit.terminal@^0.1"]
+
+[ui]
+entry = "index.html"
+isolation = "iframe"
+network = []
+
+[contributes]
+slots = [
+  { slot = "view", id = "terminal", title = "Terminal", placements = ["view", "inspector.tab"] },
+  { slot = "statusbar.button", id = "terminal-button", title = "Terminal", icon = "terminal.svg", text = "Terminal", tooltip = "Open terminal (Ctrl+`)", opens = { in = "tab", view = "terminal" } },
+  { slot = "settings.page", id = "terminal-settings", title = "Terminal" },
+]
+commands = [
+  { id = "kumikit.ui-terminal.new", title = "New terminal", keybinding = "Ctrl+`", view = "terminal", pane = "active" },
+]

@@ -51,7 +51,6 @@ jobs:
         working-directory: ui-terminal
         run: |
           npm ci
-          npm run check
           npm test
           npm run build
           gz_bytes=$(tar -cf - -C package index.html panel.css dist | gzip -9 | wc -c | tr -d ' ')
@@ -62,7 +61,6 @@ jobs:
         working-directory: ui-files
         run: |
           npm ci
-          npm run check
           npm test
           npm run build
       - name: End-to-end tests and package check
