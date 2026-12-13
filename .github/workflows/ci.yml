@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: Swatinem/rust-cache@v2
+        if: hashFiles('Cargo.lock') != ''
+      - uses: kumikit/kumikit/.github/actions/setup-kumikit@v0.2.0-nightly.20261213
+        with:
+          tools: kumikit,test-kit
+      - name: Check scripts and pinned CLI
+        run: |
+          kumikit --version
+          sh -n scripts/pack.sh
+          sh -n scripts/pin.sh
+          sh scripts/pack.sh --list
+          python3 -m py_compile scripts/registry-entry.py
+      - name: Rust format, clippy (native and wasm32-wasip2) and unit tests
+        run: |
+          wasm_pkgs=""
+          [ -f terminal/Cargo.toml ] && wasm_pkgs="$wasm_pkgs -p kumikit-terminal"
+          [ -f files/Cargo.toml ] && wasm_pkgs="$wasm_pkgs -p kumikit-files"
+          if [ -n "$wasm_pkgs" ]; then
+            cargo fmt --check
+            cargo clippy --workspace --all-targets -- -D warnings
+            # shellcheck disable=SC2086
+            cargo clippy --target wasm32-wasip2 $wasm_pkgs -- -D warnings
+            # shellcheck disable=SC2086
+            cargo test $wasm_pkgs
+            # shellcheck disable=SC2086
+            cargo build --target wasm32-wasip2 --release $wasm_pkgs
+          else
+            echo "No Rust plugin crates yet (empty plugin set)"
+          fi
+      - name: Build and test kumikit.ui-terminal panel
+        if: hashFiles('ui-terminal/package.json') != ''
+        working-directory: ui-terminal
+        run: |
+          npm ci
+          npm run check
+          npm test
+          npm run build
+          gz_bytes=$(tar -cf - -C package index.html panel.css dist | gzip -9 | wc -c | tr -d ' ')
+          echo "ui-terminal panel gzipped: ${gz_bytes} bytes (budget: 153600)"
+          [ "$gz_bytes" -le 153600 ]
+      - name: Build and test kumikit.ui-files panel
+        if: hashFiles('ui-files/package.json') != ''
+        working-directory: ui-files
+        run: |
+          npm ci
+          npm run check
+          npm test
+          npm run build
+      - name: End-to-end tests and package check
+        run: |
+          if [ -f e2e/Cargo.toml ]; then
+            cargo test -p kumikit-workbench-e2e
+          fi
+          if [ -n "$(sh scripts/pack.sh --list)" ]; then
+            sh scripts/pack.sh dist
+            ls -la dist/*.kkp
+          else
+            echo "No plugins to pack yet (empty plugin set)"
+          fi

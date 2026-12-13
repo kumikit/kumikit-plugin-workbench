@@ -1,0 +1,9 @@
+/target
+*.kkp
+/dist
+__pycache__/
+*.pyc
+ui-terminal/node_modules
+ui-terminal/package/dist
+ui-files/node_modules
+ui-files/package/dist
