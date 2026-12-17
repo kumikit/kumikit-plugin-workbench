@@ -3,7 +3,7 @@
 //! - Exercises `list`, `read` (text, PNG base64, binary), `find`, and `search` against a
 //!   fixture workspace and a linked worktree thread.
 //! - Subscribes to `plugin:kumikit.files/changes/<workspace>`, writes a file in the
-//!   workspace, and asserts one `files.changed` event arrives on the topic.
+//!   workspace and one in the worktree, and asserts a `files.changed` message for each.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -210,19 +210,25 @@ fn files_lists_reads_finds_searches_workspace_and_worktree_and_emits_changes() {
     assert_eq!(wt_files.len(), 1, "{search_wt}");
     assert_eq!(wt_files[0]["path"], "src/worktree_only.rs");
 
-    // 6. Writing a file produces a forwarded `changes` topic event.
+    // 6. Writing a file, in the workspace or in the worktree, produces a forwarded `changes`
+    // message. Both checkouts were listed above, so both are watched.
     std::fs::write(ws.join("touched.txt"), "hello watch\n").unwrap();
+    expect_change(&mut core, &changes_topic, "touched.txt");
+    std::fs::write(wt_path.join("touched_wt.txt"), "hello worktree\n").unwrap();
+    expect_change(&mut core, &changes_topic, "touched_wt.txt");
+}
+
+/// Waits for a `files.changed` message naming `path`, in the shape `kumikit.ui-files` reads.
+fn expect_change(core: &mut Core, topic: &str, path: &str) {
     let deadline = Instant::now() + DEADLINE;
-    let mut saw_touched = false;
-    while !saw_touched {
-        let ev = core.event(&changes_topic, deadline);
+    loop {
+        let ev = core.event(topic, deadline);
         assert_eq!(ev["kind"], "bus.message");
-        if ev["data"]["kind"] == "files.changed"
-            && let Some(arr) = ev["data"]["data"]["events"].as_array()
-            && arr.iter().any(|item| item["path"] == "touched.txt")
-        {
-            saw_touched = true;
+        assert_eq!(ev["data"]["publisher"], "kumikit.files");
+        assert_eq!(ev["data"]["kind"], "files.changed");
+        let events = ev["data"]["data"]["events"].as_array().unwrap();
+        if events.iter().any(|item| item["path"] == path) {
+            return;
         }
     }
-    assert!(saw_touched);
 }

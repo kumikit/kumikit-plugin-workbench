@@ -3,7 +3,8 @@
 //! - Configures `kumikit.terminal` to run `sh -c` with a promptless loop (no shell startup timing).
 //! - Opens a PTY in the main workspace and another in a linked worktree thread.
 //! - Writes `echo hi\n` and `pwd\n`, reads output from `pty:<id>`, verifies cwd matches
-//!   the workspace vs worktree root, and closes both sessions.
+//!   the workspace vs worktree root, reattaches from a new connection, and closes both
+//!   sessions.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -111,7 +112,35 @@ fn terminal_opens_workspace_and_worktree_shells_streams_output_and_closes() {
     assert!(wt_out.contains("hi-wt"), "missing hi-wt in {wt_out:?}");
     assert_ne!(ws_root_canonical, wt_root_canonical);
 
-    // 3. Close both sessions and verify `pty.list` is empty.
+    // 3. Reattach after a reload, as the panel does: a new connection finds the running
+    // session in `pty.list`, replays its output and can keep typing into the same shell.
+    core.call(
+        "pty.write",
+        json!({ "id": ws_pty_id, "text": "kept=still-here\necho set-$kept\n" }),
+    );
+    read_until_contains(&mut core, &ws_topic, "set-still-here");
+    core.reconnect();
+    let listed = core.call(
+        "pty.list",
+        json!({ "workspace": ws_id, "plugin": "kumikit.terminal" }),
+    );
+    let session = listed["sessions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["id"] == json!(ws_pty_id))
+        .unwrap_or_else(|| panic!("{ws_pty_id} not listed: {listed}"))
+        .clone();
+    assert_eq!(session["running"], true);
+    core.call("events.subscribe", json!({ "topic": ws_topic, "after": 0 }));
+    read_until_contains(&mut core, &ws_topic, "set-still-here");
+    core.call(
+        "pty.write",
+        json!({ "id": ws_pty_id, "text": "echo after-$kept\n" }),
+    );
+    read_until_contains(&mut core, &ws_topic, "after-still-here");
+
+    // 4. Close both sessions and verify `pty.list` is empty.
     core.call("pty.close", json!({ "id": ws_pty_id }));
     core.call("pty.close", json!({ "id": wt_pty_id }));
     let remaining = core.call(

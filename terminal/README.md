@@ -1,6 +1,6 @@
 # `kumikit.terminal`
 
-Core plugin that opens kernel-owned PTY sessions (`kumikit:host@0.4.0/pty`) in the
+Core plugin that opens kernel-owned PTY sessions (`kumikit:host/pty@0.6.0`) in the
 active workspace or thread worktree.
 
 ## Methods

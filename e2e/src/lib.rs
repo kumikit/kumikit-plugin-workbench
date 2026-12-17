@@ -92,12 +92,37 @@ impl Bins {
 pub struct Core {
     pub tmp: TempDir,
     pub workspace: PathBuf,
+    kumikit: PathBuf,
+    socket: String,
     core: Child,
     bridge: Child,
     stdin: ChildStdin,
     rx: mpsc::Receiver<Value>,
     next_id: u64,
     pub events: Vec<Value>,
+}
+
+fn open_bridge(kumikit: &Path, socket: &str) -> (Child, ChildStdin, mpsc::Receiver<Value>) {
+    let mut bridge = Command::new(kumikit)
+        .args(["bridge", "--socket", socket])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::inherit())
+        .spawn()
+        .unwrap();
+    let stdin = bridge.stdin.take().unwrap();
+    let out = bridge.stdout.take().unwrap();
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        for line in BufReader::new(out).lines().map_while(Result::ok) {
+            if let Ok(v) = serde_json::from_str::<Value>(&line)
+                && tx.send(v).is_err()
+            {
+                break;
+            }
+        }
+    });
+    (bridge, stdin, rx)
 }
 
 impl Core {
@@ -142,29 +167,12 @@ impl Core {
         });
         ready_rx.recv_timeout(DEADLINE).expect("no ready line");
 
-        let mut bridge = Command::new(&bins.kumikit)
-            .args(["bridge", "--socket", &socket])
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::inherit())
-            .spawn()
-            .unwrap();
-        let stdin = bridge.stdin.take().unwrap();
-        let out = bridge.stdout.take().unwrap();
-        let (tx, rx) = mpsc::channel();
-        std::thread::spawn(move || {
-            for line in BufReader::new(out).lines().map_while(Result::ok) {
-                if let Ok(v) = serde_json::from_str::<Value>(&line)
-                    && tx.send(v).is_err()
-                {
-                    break;
-                }
-            }
-        });
-
+        let (bridge, stdin, rx) = open_bridge(&bins.kumikit, &socket);
         let mut c = Core {
             tmp,
             workspace,
+            kumikit: bins.kumikit.clone(),
+            socket,
             core,
             bridge,
             stdin,
@@ -172,14 +180,31 @@ impl Core {
             next_id: 0,
             events: Vec::new(),
         };
-        c.call(
+        c.hello();
+        c
+    }
+
+    fn hello(&mut self) {
+        self.call(
             "core.hello",
             json!({
                 "protocol": "0.25",
                 "client": { "name": "kumikit-workbench-e2e", "version": "0" }
             }),
         );
-        c
+    }
+
+    /// Drops the client connection and opens a new one to the same running core, as a
+    /// reloaded window does. Subscriptions and unread events of the old one are gone.
+    pub fn reconnect(&mut self) {
+        let _ = self.bridge.kill();
+        let _ = self.bridge.wait();
+        let (bridge, stdin, rx) = open_bridge(&self.kumikit, &self.socket);
+        self.bridge = bridge;
+        self.stdin = stdin;
+        self.rx = rx;
+        self.events.clear();
+        self.hello();
     }
 
     fn recv(&mut self, deadline: Instant) -> Value {
