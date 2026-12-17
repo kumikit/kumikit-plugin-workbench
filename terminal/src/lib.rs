@@ -1,7 +1,7 @@
 //! `kumikit.terminal`: core plugin opening kernel-owned interactive PTY sessions
-//! (`kumikit:host@0.4.0/pty`; ADR 0041, issue #62).
+//! (`kumikit:host/pty@0.6.0`; ADR 0041, ADR 0052, issue #62).
 //!
-//! Built solely with the public `kumikit-plugin` SDK (`kumikit:plugin/plugin@0.2.0`).
+//! Built solely with the public `kumikit-plugin` SDK (`kumikit:plugin/plugin@0.6.0`).
 //! Checkout context (#106) resolves an optional `thread` param to the thread's worktree
 //! before invoking `handle`, so `ctx.workspace.root` and `pty::open`'s default `cwd` both
 //! point at the acting checkout.

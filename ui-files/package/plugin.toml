@@ -6,8 +6,8 @@ description = "Browse, search and preview files in the active workspace or threa
 license = "MIT"
 repository = "https://github.com/kumikit/kumikit-plugin-workbench"
 kind = ["ui"]
-# Targets the K2 nightly UI SDK (0.1.15, v0.2.0-nightly.20261213.1).
-api = "^0.1.14"
+# File changes arrive as `bus.message` since UI SDK 0.1.16.
+api = "^0.1.16"
 
 [requires]
 core = ["kumikit.files@^0.1"]

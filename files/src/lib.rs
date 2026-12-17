@@ -1,6 +1,6 @@
 //! `kumikit.files`: read-only core plugin (`permissions.files = "read-workspace"`) for
 //! browsing, reading, searching and watching the active workspace or thread worktree
-//! (ADR 0040, ADR 0050, issue #64).
+//! (ADR 0040, ADR 0050, ADR 0052, issue #64).
 
 pub mod logic;
 
@@ -8,6 +8,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use kumikit_plugin::files::{self, EntryKind, ListOptions, Watcher};
+use kumikit_plugin::log::{self, Level};
 use kumikit_plugin::search::{self, TextOptions};
 use kumikit_plugin::{CallContext, Error, ErrorCode, Plugin, export_plugin};
 use serde_json::{Value, json};
@@ -18,6 +19,10 @@ use crate::logic::{
 };
 
 struct Files;
+
+/// Bus topic carrying `files.changed` batches. Workspace-scoped in the manifest, so the host
+/// publishes each batch under the watched workspace.
+const CHANGES_TOPIC: &str = "plugin:kumikit.files/changes";
 
 static START: OnceLock<Instant> = OnceLock::new();
 static WATCHERS: Mutex<Option<WatchRegistry<Watcher>>> = Mutex::new(None);
@@ -53,13 +58,20 @@ fn ensure_checkout_watch(ctx: &CallContext) {
         return;
     };
     let now = now_elapsed();
-    let _ = with_watchers(|reg| {
+    let opened = with_watchers(|reg| {
         reg.ensure(root, now, || {
             let watcher = files::watch("", true)?;
-            watcher.forward("changes")?;
+            watcher.forward(CHANGES_TOPIC)?;
             Ok::<Watcher, Error>(watcher)
         })
     });
+    // Listing still works without a watch, so only leave a trace of why it will not refresh.
+    if let Err(e) = opened {
+        log::log(
+            Level::Warn,
+            &format!("cannot watch for file changes: {}", e.message),
+        );
+    }
 }
 
 fn touch_checkout_watch(ctx: &CallContext) {

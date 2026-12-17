@@ -13,4 +13,6 @@ worktree browsing, reading, fuzzy path search, full-text search and change notif
 ## Topics
 
 - `plugin:kumikit.files/changes/<workspace>`: forwarded from a lazily opened recursive
-  checkout watcher (dropped after 10 minutes without a call for that checkout).
+  checkout watcher (dropped after 10 minutes without a call for that checkout). Each batch is
+  a `bus.message` of kind `files.changed` with `{ events: [{ path, kind }] }`; nothing is
+  retained.

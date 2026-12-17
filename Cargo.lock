@@ -108,9 +108,11 @@ dependencies = [
 
 [[package]]
 name = "kumikit-plugin"
-version = "0.1.1"
-source = "git+https://github.com/kumikit/kumikit?rev=91b4e3bc041b60e94770e676eeb10b4640aeeec2#91b4e3bc041b60e94770e676eeb10b4640aeeec2"
+version = "0.2.0"
+source = "git+https://github.com/kumikit/kumikit?rev=25b2ceee9967fec1e204fde21ba4c4a506380553#25b2ceee9967fec1e204fde21ba4c4a506380553"
 dependencies = [
+ "serde",
+ "serde_json",
  "wasip2",
  "wit-bindgen 0.61.1",
 ]
@@ -227,6 +229,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
 dependencies = [
  "serde_core",
+ "serde_derive",
 ]
 
 [[package]]
