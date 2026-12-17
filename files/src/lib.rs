@@ -56,7 +56,7 @@ fn ensure_checkout_watch(ctx: &CallContext) {
     let _ = with_watchers(|reg| {
         reg.ensure(root, now, || {
             let watcher = files::watch("", true)?;
-            watcher.forward("changes")?;
+            watcher.forward("plugin:kumikit.files/changes")?;
             Ok::<Watcher, Error>(watcher)
         })
     });

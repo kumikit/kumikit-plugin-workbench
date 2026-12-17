@@ -175,7 +175,7 @@ impl Core {
         c.call(
             "core.hello",
             json!({
-                "protocol": "0.24",
+                "protocol": "0.25",
                 "client": { "name": "kumikit-workbench-e2e", "version": "0" }
             }),
         );

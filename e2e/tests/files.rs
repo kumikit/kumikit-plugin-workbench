@@ -216,7 +216,7 @@ fn files_lists_reads_finds_searches_workspace_and_worktree_and_emits_changes() {
     let mut saw_touched = false;
     while !saw_touched {
         let ev = core.event(&changes_topic, deadline);
-        assert_eq!(ev["kind"], "plugin.topic");
+        assert_eq!(ev["kind"], "bus.message");
         if ev["data"]["kind"] == "files.changed"
             && let Some(arr) = ev["data"]["data"]["events"].as_array()
             && arr.iter().any(|item| item["path"] == "touched.txt")
