@@ -4,6 +4,7 @@
  */
 import { connectPanel, PanelError, type PanelContext } from '@kumikit/ui-sdk/panel';
 
+import { extractChangedPaths } from './changes';
 import { formatBytes, highlightCode, isMarkdownPath } from './highlight';
 import { markdownToSafeHtml } from './markdown';
 import { parseGlobs, splitHighlightSegments, summarizeSearch, type SearchFileGroup } from './search';
@@ -52,15 +53,6 @@ async function fetchWorkspaceRoot(ctx: PanelContext): Promise<string | undefined
   } catch {
     return undefined;
   }
-}
-
-function extractChangedPaths(event: { kind?: string; data?: unknown }): string[] {
-  if (event.kind !== 'plugin.topic') return [];
-  const outer = event.data as { kind?: unknown; data?: { events?: { path?: unknown }[] } } | null;
-  if (!outer || outer.kind !== 'files.changed') return [];
-  const list = outer.data?.events;
-  if (!Array.isArray(list)) return [];
-  return list.map((e) => (typeof e?.path === 'string' ? e.path : '')).filter(Boolean);
 }
 
 async function runExplorer(ctx: PanelContext): Promise<void> {

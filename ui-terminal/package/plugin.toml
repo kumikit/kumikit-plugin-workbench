@@ -6,7 +6,6 @@ description = "Interactive terminal tabs powered by xterm.js and kernel-owned PT
 license = "MIT"
 repository = "https://github.com/kumikit/kumikit-plugin-workbench"
 kind = ["ui"]
-# Targets the K2 nightly UI SDK (0.1.15, v0.2.0-nightly.20261213.1).
 api = "^0.1.14"
 
 [requires]
