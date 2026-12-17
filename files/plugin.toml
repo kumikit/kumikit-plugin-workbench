@@ -1,7 +1,7 @@
 # Read-only file explorer, search and watcher core plugin (ADR 0040, ADR 0050, issue #64).
 id = "kumikit.files"
 name = "Files"
-version = "0.1.0"
+version = "0.1.1"
 description = "Read-only file tree listing, file reading, fuzzy path finding, full-text search and change notifications."
 license = "MIT"
 repository = "https://github.com/kumikit/kumikit-plugin-workbench"
