@@ -1,7 +1,7 @@
 # Sandboxed Level 2 panel for the file explorer, search and file preview (issue #64).
 id = "kumikit.ui-files"
 name = "Files"
-version = "0.1.0"
+version = "0.1.1"
 description = "Browse, search and preview files in the active workspace or thread worktree."
 license = "MIT"
 repository = "https://github.com/kumikit/kumikit-plugin-workbench"
