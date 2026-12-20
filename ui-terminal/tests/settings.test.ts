@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_SETTINGS, parseTerminalSettings, resolveFontFamily } from '../src/settings';
+import { DEFAULT_SETTINGS, NERD_FONT_FALLBACKS, parseTerminalSettings, resolveFontFamily } from '../src/settings';
 
 describe('terminal settings', () => {
   it('returns defaults for missing or malformed storage values', () => {
@@ -20,12 +20,15 @@ describe('terminal settings', () => {
     });
   });
 
-  it('falls back to the theme monospace font when fontFamily is empty', () => {
+  it('falls back to the theme monospace font with Nerd Font fallbacks before monospace', () => {
     expect(resolveFontFamily({ ...DEFAULT_SETTINGS }, { 'font.mono': '"Fira Code", monospace' })).toBe(
-      '"Fira Code", monospace',
+      `"Fira Code", ${NERD_FONT_FALLBACKS}, monospace`,
     );
     expect(
       resolveFontFamily({ ...DEFAULT_SETTINGS, fontFamily: 'Iosevka' }, { 'font.mono': '"Fira Code", monospace' }),
-    ).toBe('Iosevka');
+    ).toBe(`Iosevka, ${NERD_FONT_FALLBACKS}, monospace`);
+    expect(
+      resolveFontFamily({ ...DEFAULT_SETTINGS, fontFamily: '"JetBrainsMono Nerd Font", monospace' }, {}),
+    ).toBe('"JetBrainsMono Nerd Font", monospace');
   });
 });

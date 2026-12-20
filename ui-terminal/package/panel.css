@@ -29,6 +29,118 @@ body {
   background: var(--kk-code-background);
 }
 
+.subtab-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 6px;
+  background: var(--kk-surface-frame);
+  border-bottom: 1px solid var(--kk-border-subtle);
+  flex: none;
+  user-select: none;
+}
+
+.subtabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.subtabs::-webkit-scrollbar {
+  display: none;
+}
+
+.subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 20px;
+  border-radius: var(--kk-radius-small);
+  background: transparent;
+  color: var(--kk-text-secondary);
+  font-size: var(--kk-font-size-small);
+  flex: none;
+}
+
+.subtab:hover {
+  background: var(--kk-surface-hover);
+  color: var(--kk-text-primary);
+}
+
+.subtab.active {
+  background: var(--kk-surface-selected);
+  color: var(--kk-text-primary);
+  font-weight: var(--kk-font-weight-strong);
+}
+
+.subtab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 100%;
+  padding: 0 4px 0 7px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.subtab-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--kk-text-muted);
+  flex: none;
+}
+
+.subtab-dot.running {
+  background: var(--kk-state-success);
+}
+
+.subtab-dot.error {
+  background: var(--kk-state-danger);
+}
+
+.subtab-close,
+.subtab-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kk-radius-small);
+  background: transparent;
+  color: var(--kk-text-muted);
+  cursor: pointer;
+  flex: none;
+}
+
+.subtab-close {
+  margin-right: 2px;
+}
+
+.subtab-close:hover,
+.subtab-add:hover {
+  background: var(--kk-surface-hover);
+  color: var(--kk-text-primary);
+}
+
+.subtab-btn:focus-visible,
+.subtab-close:focus-visible,
+.subtab-add:focus-visible {
+  outline: 2px solid var(--kk-focus);
+  outline-offset: 1px;
+}
+
 .banner {
   padding: 10px 12px;
   font-size: var(--kk-font-size-small);
@@ -40,6 +152,16 @@ body {
 .banner.banner-error {
   color: var(--kk-state-danger);
   background: var(--kk-state-danger-tint);
+}
+
+.term-stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .term-host {

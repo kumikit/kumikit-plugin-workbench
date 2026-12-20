@@ -1,6 +1,8 @@
 /**
  * Entry point for the `kumikit.ui-terminal` sandboxed panel (ADR 0041, issue #62).
- * Serves both the `terminal` view/inspector slot and the `terminal-settings` settings page.
+ * Serves both the `terminal` view/inspector slot (with multiple terminal sub-tabs,
+ * CSP-safe xterm.js CSSOM theme/cursor adoption, and Nerd Font glyph fallbacks)
+ * and the `terminal-settings` settings page.
  */
 import '@xterm/xterm/css/xterm.css';
 import { FitAddon } from '@xterm/addon-fit';
@@ -22,7 +24,7 @@ import {
   onOutputEvent,
   onRestarting,
   parseSavedSeq,
-  planStartup,
+  readSavedSessions,
   seqStorageKey,
   tabMetadata,
   type PtyOpenResult,
@@ -37,6 +39,7 @@ import {
   type TerminalSettings,
 } from './settings';
 import { mapThemeToXterm } from './theme';
+import { adoptXtermStyles } from './xterm-styles';
 
 const RESIZE_DEBOUNCE_MS = 50;
 
@@ -85,29 +88,37 @@ async function runSettingsPage(ctx: PanelContext): Promise<void> {
   });
 }
 
+interface SubTab {
+  readonly localId: number;
+  state: TerminalViewState;
+  readonly host: HTMLDivElement;
+  readonly term: Terminal;
+  readonly fitAddon: FitAddon;
+  unsubscribe: (() => void) | null;
+  lastCols: number;
+  lastRows: number;
+  persistTimer: ReturnType<typeof setTimeout> | null;
+}
+
 async function runTerminalView(ctx: PanelContext): Promise<void> {
   const root = $('terminal-view');
+  const subtabsEl = $('subtabs');
+  const addBtn = $('subtab-add') as HTMLButtonElement;
   const banner = $('banner');
-  const host = $('term');
+  const stack = $('term-stack');
   root.hidden = false;
 
   let settings = parseTerminalSettings(await ctx.storage.get(SETTINGS_STORAGE_KEY));
-  let state: TerminalViewState = initialState();
-  let unsubscribe: (() => void) | null = null;
+  const tabs: SubTab[] = [];
+  let activeLocalId: number | null = null;
+  let nextLocalId = 1;
   let lastMeta = { title: '', status: '' as string, dirty: false };
-  let lastCols = 80;
-  let lastRows = 24;
-  let persistTimer: ReturnType<typeof setTimeout> | null = null;
 
-  const syncMeta = () => {
-    const meta = tabMetadata(state);
-    if (ctx.view) {
-      if (meta.title !== lastMeta.title) void ctx.view.setTitle(meta.title);
-      if (meta.status !== lastMeta.status) void ctx.view.setStatus(meta.status);
-      if (meta.dirty !== lastMeta.dirty) void ctx.view.setDirty(meta.dirty);
-    }
-    lastMeta = meta;
-  };
+  // Mirror xterm.js's dynamically injected `<style>` elements (ANSI colors, cursor,
+  // cell dimensions) into `document.adoptedStyleSheets` so strict panel CSP applies them.
+  const styleBridge = adoptXtermStyles(stack, document);
+
+  const activeTab = () => tabs.find((t) => t.localId === activeLocalId) ?? tabs[0];
 
   const showBanner = (text: string | null, error = false) => {
     banner.textContent = text ?? '';
@@ -115,197 +126,337 @@ async function runTerminalView(ctx: PanelContext): Promise<void> {
     banner.hidden = !text;
   };
 
-  const scheduleSeqSave = (sessionId: string, seq: number) => {
-    if (persistTimer !== null) clearTimeout(persistTimer);
-    persistTimer = setTimeout(() => {
-      persistTimer = null;
+  const syncViewArgs = () => {
+    if (!ctx.view) return;
+    const sessions = tabs
+      .map((t) => t.state.sessionId)
+      .filter((id): id is string => typeof id === 'string' && id.length > 0);
+    const activeSession = activeTab()?.state.sessionId ?? sessions[0];
+    if (sessions.length === 0) return;
+    void ctx.view.setArgs({ sessions, ...(activeSession ? { active: activeSession } : {}) });
+  };
+
+  const syncMeta = () => {
+    const cur = activeTab();
+    const anyRunning = tabs.some((t) => t.state.phase === 'running');
+    const title = cur ? tabMetadata(cur.state).title : 'Terminal';
+    const status: 'idle' | 'running' | 'attention' = anyRunning ? 'running' : 'idle';
+    const dirty = anyRunning;
+    if (ctx.view) {
+      if (title !== lastMeta.title) void ctx.view.setTitle(title);
+      if (status !== lastMeta.status) void ctx.view.setStatus(status);
+      if (dirty !== lastMeta.dirty) void ctx.view.setDirty(dirty);
+    }
+    lastMeta = { title, status, dirty };
+    if (cur) {
+      showBanner(cur.state.message, cur.state.phase === 'error');
+    } else {
+      showBanner(null);
+    }
+    renderSubTabs();
+  };
+
+  const renderSubTabs = () => {
+    subtabsEl.replaceChildren();
+    tabs.forEach((tab, idx) => {
+      const isCurrent = tab.localId === activeLocalId;
+      const meta = tabMetadata(tab.state);
+      const label = meta.title === 'Terminal' && tabs.length > 1 ? `Terminal ${idx + 1}` : meta.title;
+
+      const wrap = document.createElement('div');
+      wrap.className = isCurrent ? 'subtab active' : 'subtab';
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'subtab-btn';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', isCurrent ? 'true' : 'false');
+      btn.title = label;
+      btn.addEventListener('click', () => activateTab(tab.localId));
+
+      const dot = document.createElement('span');
+      dot.className =
+        tab.state.phase === 'running'
+          ? 'subtab-dot running'
+          : tab.state.phase === 'error' || tab.state.phase === 'remote_refused'
+            ? 'subtab-dot error'
+            : 'subtab-dot';
+      dot.setAttribute('aria-hidden', 'true');
+
+      const span = document.createElement('span');
+      span.textContent = label;
+      btn.append(dot, span);
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'subtab-close';
+      closeBtn.setAttribute('aria-label', `Close ${label}`);
+      closeBtn.title = `Close ${label}`;
+      closeBtn.textContent = '×';
+      closeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        void closeTab(tab.localId);
+      });
+
+      wrap.append(btn, closeBtn);
+      subtabsEl.appendChild(wrap);
+    });
+  };
+
+  const fitAndMeasure = (tab: SubTab) => {
+    if (tab.host.hidden) return;
+    try {
+      tab.fitAddon.fit();
+    } catch {
+      // Container may not have layout yet.
+    }
+    if (tab.term.cols > 0) tab.lastCols = tab.term.cols;
+    if (tab.term.rows > 0) tab.lastRows = tab.term.rows;
+    styleBridge.sync();
+  };
+
+  const scheduleSeqSave = (tab: SubTab, sessionId: string, seq: number) => {
+    if (tab.persistTimer !== null) clearTimeout(tab.persistTimer);
+    tab.persistTimer = setTimeout(() => {
+      tab.persistTimer = null;
       void ctx.storage.set(seqStorageKey(sessionId), String(seq));
     }, 200);
   };
 
-  const term = new Terminal({
-    cursorBlink: true,
-    fontSize: settings.fontSize,
-    fontFamily: resolveFontFamily(settings, ctx.theme.tokens),
-    scrollback: settings.scrollback,
-    theme: mapThemeToXterm(ctx.theme.tokens, ctx.theme.appearance),
-  });
-
-  const fitAddon = new FitAddon();
-  const webLinksAddon = new WebLinksAddon((_event, uri) => {
-    if (isAllowedTerminalLink(uri)) {
-      void ctx.ui.openExternal(uri);
-    }
-  });
-  term.loadAddon(fitAddon);
-  term.loadAddon(webLinksAddon);
-  term.open(host);
-
-  const fitAndMeasure = () => {
-    try {
-      fitAddon.fit();
-    } catch {
-      // Container may not have layout yet.
-    }
-    if (term.cols > 0) lastCols = term.cols;
-    if (term.rows > 0) lastRows = term.rows;
-  };
-  fitAndMeasure();
-
-  // Live theme updates from Kumikit's theme engine.
-  ctx.theme.onChange(() => {
-    term.options.theme = mapThemeToXterm(ctx.theme.tokens, ctx.theme.appearance);
-    term.options.fontFamily = resolveFontFamily(settings, ctx.theme.tokens);
-  });
-
-  // OSC 0 / OSC 2 shell title updates.
-  term.onTitleChange((title) => {
-    state = onOscTitle(state, title);
-    syncMeta();
-  });
-
-  // Key capture while terminal has focus (Ctrl+Shift+Escape releases via SDK).
-  const setCapture = (active: boolean) => {
-    if (ctx.view) void ctx.view.setCaptureKeys(active);
-  };
-  host.addEventListener('focusin', () => setCapture(true));
-  host.addEventListener('focusout', (e) => {
-    const next = e.relatedTarget as Node | null;
-    if (!next || !host.contains(next)) setCapture(false);
-  });
-
-  // Send user keystrokes to the PTY when running.
-  term.onData((data) => {
-    if (state.phase !== 'running' || !state.sessionId) return;
-    void ctx.connection.call('pty.write', { id: state.sessionId, text: data });
-  });
-
-  // Restart after exit on Enter (ignoring IME composition).
-  host.addEventListener('keydown', (e) => {
-    if (state.phase !== 'exited') return;
-    if (!isRestartKey(e)) return;
-    e.preventDefault();
-    void startFreshSession();
-  });
-
-  // Debounced resize observer -> FitAddon -> pty.resize.
-  let resizeTimer: ReturnType<typeof setTimeout> | null = null;
-  const resizeObserver = new ResizeObserver(() => {
-    if (resizeTimer !== null) clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => {
-      resizeTimer = null;
-      const prevCols = lastCols;
-      const prevRows = lastRows;
-      fitAndMeasure();
-      if (
-        state.phase === 'running' &&
-        state.sessionId &&
-        (lastCols !== prevCols || lastRows !== prevRows)
-      ) {
-        void ctx.connection.call('pty.resize', {
-          id: state.sessionId,
-          cols: lastCols,
-          rows: lastRows,
-        });
-      }
-    }, RESIZE_DEBOUNCE_MS);
-  });
-  resizeObserver.observe(host);
-
-  const subscribeSession = async (sessionId: string, after: number) => {
-    unsubscribe?.();
-    unsubscribe = null;
-    unsubscribe = await ctx.connection.subscribe(`pty:${sessionId}`, after, (event) => {
-      if (state.sessionId !== sessionId) return;
-      const seq = typeof event.seq === 'number' ? event.seq : state.lastSeq;
+  const subscribeSession = async (tab: SubTab, sessionId: string, after: number) => {
+    tab.unsubscribe?.();
+    tab.unsubscribe = null;
+    tab.unsubscribe = await ctx.connection.subscribe(`pty:${sessionId}`, after, (event) => {
+      if (tab.state.sessionId !== sessionId) return;
+      const seq = typeof event.seq === 'number' ? event.seq : tab.state.lastSeq;
       if (event.kind === 'pty.output') {
         const data = (event.data as { data?: unknown } | null)?.data;
         if (typeof data === 'string' && data.length > 0) {
-          term.write(decodeBase64(data));
+          tab.term.write(decodeBase64(data));
         }
-        state = onOutputEvent(state, seq);
-        scheduleSeqSave(sessionId, state.lastSeq);
+        tab.state = onOutputEvent(tab.state, seq);
+        scheduleSeqSave(tab, sessionId, tab.state.lastSeq);
       } else if (event.kind === 'pty.exited') {
         const code = (event.data as { code?: number | null } | null)?.code;
-        state = onExitedEvent(state, seq, code);
-        scheduleSeqSave(sessionId, state.lastSeq);
-        term.write(formatExitLine(state.exitCode));
+        tab.state = onExitedEvent(tab.state, seq, code);
+        scheduleSeqSave(tab, sessionId, tab.state.lastSeq);
+        tab.term.write(formatExitLine(tab.state.exitCode));
         syncMeta();
       }
     });
   };
 
-  const startFreshSession = async () => {
-    const oldId = state.sessionId;
-    unsubscribe?.();
-    unsubscribe = null;
+  const startFreshSession = async (tab: SubTab) => {
+    const oldId = tab.state.sessionId;
+    tab.unsubscribe?.();
+    tab.unsubscribe = null;
     if (oldId) void ctx.storage.delete(seqStorageKey(oldId));
 
-    state = onRestarting(state);
-    showBanner(null);
+    tab.state = onRestarting(tab.state);
     syncMeta();
-    fitAndMeasure();
+    fitAndMeasure(tab);
 
     try {
       const opened = (await ctx.connection.call('kumikit.terminal/open', {
-        cols: lastCols,
-        rows: lastRows,
+        cols: tab.lastCols,
+        rows: tab.lastRows,
       })) as PtyOpenResult;
-      state = onOpened(state, opened);
-      if (ctx.view) void ctx.view.setArgs({ session: opened.id });
-      await subscribeSession(opened.id, 0);
+      tab.state = onOpened(tab.state, opened);
+      syncViewArgs();
+      await subscribeSession(tab, opened.id, 0);
       syncMeta();
-      term.focus();
+      if (tab.localId === activeLocalId) tab.term.focus();
     } catch (err) {
-      state = onError(state, err);
-      showBanner(state.message, state.phase === 'error');
+      tab.state = onError(tab.state, err);
       syncMeta();
     }
   };
 
-  const attachOrOpen = async () => {
-    if (!ctx.address?.workspace) {
-      state = onError(state, new Error('Open a workspace to start a terminal.'));
-      showBanner(state.message, false);
+  const setCapture = (active: boolean) => {
+    if (ctx.view) void ctx.view.setCaptureKeys(active);
+  };
+
+  const createSubTab = (): SubTab => {
+    const localId = nextLocalId++;
+    const host = document.createElement('div');
+    host.className = 'term-host';
+    host.tabIndex = 0;
+    host.setAttribute('aria-label', 'Interactive terminal');
+    host.hidden = true;
+    stack.appendChild(host);
+
+    const term = new Terminal({
+      cursorBlink: true,
+      cursorStyle: 'block',
+      cursorInactiveStyle: 'outline',
+      fontSize: settings.fontSize,
+      fontFamily: resolveFontFamily(settings, ctx.theme.tokens),
+      scrollback: settings.scrollback,
+      theme: mapThemeToXterm(ctx.theme.tokens, ctx.theme.appearance),
+    });
+
+    const fitAddon = new FitAddon();
+    const webLinksAddon = new WebLinksAddon((_event, uri) => {
+      if (isAllowedTerminalLink(uri)) {
+        void ctx.ui.openExternal(uri);
+      }
+    });
+    term.loadAddon(fitAddon);
+    term.loadAddon(webLinksAddon);
+    term.open(host);
+    styleBridge.sync();
+
+    const tab: SubTab = {
+      localId,
+      state: initialState(),
+      host,
+      term,
+      fitAddon,
+      unsubscribe: null,
+      lastCols: 80,
+      lastRows: 24,
+      persistTimer: null,
+    };
+
+    term.onTitleChange((title) => {
+      tab.state = onOscTitle(tab.state, title);
       syncMeta();
+    });
+
+    host.addEventListener('focusin', () => setCapture(true));
+    host.addEventListener('focusout', (e) => {
+      const next = e.relatedTarget as Node | null;
+      if (!next || !stack.contains(next)) setCapture(false);
+    });
+
+    term.onData((data) => {
+      if (tab.state.phase !== 'running' || !tab.state.sessionId) return;
+      void ctx.connection.call('pty.write', { id: tab.state.sessionId, text: data });
+    });
+
+    host.addEventListener('keydown', (e) => {
+      if (tab.state.phase !== 'exited') return;
+      if (!isRestartKey(e)) return;
+      e.preventDefault();
+      void startFreshSession(tab);
+    });
+
+    tabs.push(tab);
+    return tab;
+  };
+
+  const activateTab = (localId: number) => {
+    activeLocalId = localId;
+    for (const t of tabs) {
+      t.host.hidden = t.localId !== localId;
+    }
+    const cur = activeTab();
+    if (cur) {
+      const prevCols = cur.lastCols;
+      const prevRows = cur.lastRows;
+      fitAndMeasure(cur);
+      if (
+        cur.state.phase === 'running' &&
+        cur.state.sessionId &&
+        (cur.lastCols !== prevCols || cur.lastRows !== prevRows)
+      ) {
+        void ctx.connection.call('pty.resize', {
+          id: cur.state.sessionId,
+          cols: cur.lastCols,
+          rows: cur.lastRows,
+        });
+      }
+      cur.term.focus();
+    }
+    syncViewArgs();
+    syncMeta();
+  };
+
+  const closeTab = async (localId: number) => {
+    const idx = tabs.findIndex((t) => t.localId === localId);
+    if (idx < 0) return;
+    const [tab] = tabs.splice(idx, 1);
+    if (!tab) return;
+    if (tab.persistTimer !== null) clearTimeout(tab.persistTimer);
+    tab.unsubscribe?.();
+    if (tab.state.phase === 'running' && tab.state.sessionId) {
+      void ctx.connection.call('pty.close', { id: tab.state.sessionId });
+    }
+    if (tab.state.sessionId) void ctx.storage.delete(seqStorageKey(tab.state.sessionId));
+    tab.term.dispose();
+    tab.host.remove();
+    styleBridge.sync();
+
+    if (tabs.length === 0) {
+      if (ctx.view) {
+        void ctx.view.close();
+      } else {
+        const fresh = createSubTab();
+        activateTab(fresh.localId);
+        await startFreshSession(fresh);
+      }
       return;
     }
 
-    try {
-      const listed = (await ctx.connection.call('pty.list', {
-        plugin: 'kumikit.terminal',
-      })) as { sessions?: PtySessionSummary[] };
-      const plan = planStartup(ctx.view?.args, listed.sessions ?? []);
-      if (plan.action === 'attach') {
-        const savedSeq = parseSavedSeq(await ctx.storage.get(seqStorageKey(plan.session.id)));
-        state = onAttached(state, plan.session, savedSeq);
-        await subscribeSession(plan.session.id, savedSeq);
-        if (plan.session.running && (plan.session.cols !== lastCols || plan.session.rows !== lastRows)) {
-          void ctx.connection.call('pty.resize', {
-            id: plan.session.id,
-            cols: lastCols,
-            rows: lastRows,
-          });
-        } else if (!plan.session.running) {
-          term.write(formatExitLine(plan.session.exitCode));
-        }
-        syncMeta();
-        term.focus();
-      } else {
-        await startFreshSession();
-      }
-    } catch (err) {
-      // Never retry on remote refusal or startup failure.
-      state = onError(state, err);
-      showBanner(state.message, state.phase === 'error');
+    if (activeLocalId === localId) {
+      const next = tabs[Math.min(idx, tabs.length - 1)]!;
+      activateTab(next.localId);
+    } else {
+      syncViewArgs();
       syncMeta();
     }
   };
 
+  addBtn.addEventListener('click', () => {
+    if (!ctx.address?.workspace) return;
+    const tab = createSubTab();
+    activateTab(tab.localId);
+    void startFreshSession(tab);
+  });
+
+  // Live theme updates from Kumikit's theme engine.
+  ctx.theme.onChange(() => {
+    const theme = mapThemeToXterm(ctx.theme.tokens, ctx.theme.appearance);
+    const fontFamily = resolveFontFamily(settings, ctx.theme.tokens);
+    for (const tab of tabs) {
+      tab.term.options.theme = theme;
+      tab.term.options.fontFamily = fontFamily;
+    }
+    styleBridge.sync();
+  });
+
+  // Debounced resize observer -> FitAddon -> pty.resize for the active sub-tab.
+  let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+  const resizeObserver = new ResizeObserver(() => {
+    if (resizeTimer !== null) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      resizeTimer = null;
+      const cur = activeTab();
+      if (!cur) return;
+      const prevCols = cur.lastCols;
+      const prevRows = cur.lastRows;
+      fitAndMeasure(cur);
+      if (
+        cur.state.phase === 'running' &&
+        cur.state.sessionId &&
+        (cur.lastCols !== prevCols || cur.lastRows !== prevRows)
+      ) {
+        void ctx.connection.call('pty.resize', {
+          id: cur.state.sessionId,
+          cols: cur.lastCols,
+          rows: cur.lastRows,
+        });
+      }
+    }, RESIZE_DEBOUNCE_MS);
+  });
+  resizeObserver.observe(stack);
+
   // Best-effort cleanup if the panel frame is torn down while running.
   window.addEventListener('pagehide', () => {
-    if (state.phase === 'running' && state.sessionId) {
-      void ctx.connection.call('pty.close', { id: state.sessionId });
+    for (const tab of tabs) {
+      if (tab.state.phase === 'running' && tab.state.sessionId) {
+        void ctx.connection.call('pty.close', { id: tab.state.sessionId });
+      }
     }
   });
 
@@ -319,13 +470,62 @@ async function runTerminalView(ctx: PanelContext): Promise<void> {
         next.scrollback !== settings.scrollback
       ) {
         settings = next;
-        term.options.fontSize = settings.fontSize;
-        term.options.fontFamily = resolveFontFamily(settings, ctx.theme.tokens);
-        term.options.scrollback = settings.scrollback;
-        fitAndMeasure();
+        const fontFamily = resolveFontFamily(settings, ctx.theme.tokens);
+        for (const tab of tabs) {
+          tab.term.options.fontSize = settings.fontSize;
+          tab.term.options.fontFamily = fontFamily;
+          tab.term.options.scrollback = settings.scrollback;
+        }
+        const cur = activeTab();
+        if (cur) fitAndMeasure(cur);
       }
     });
   });
+
+  const attachOrOpen = async () => {
+    if (!ctx.address?.workspace) {
+      const tab = createSubTab();
+      tab.state = onError(tab.state, new Error('Open a workspace to start a terminal.'));
+      activateTab(tab.localId);
+      return;
+    }
+
+    try {
+      const listed = (await ctx.connection.call('pty.list', {
+        plugin: 'kumikit.terminal',
+      })) as { sessions?: PtySessionSummary[] };
+      const available = listed.sessions ?? [];
+      const saved = readSavedSessions(ctx.view?.args);
+      const matched = saved.sessions
+        .map((id) => available.find((s) => s.id === id))
+        .filter((s): s is PtySessionSummary => s !== undefined);
+
+      if (matched.length > 0) {
+        let initialActiveId: number | null = null;
+        for (const session of matched) {
+          const tab = createSubTab();
+          const savedSeq = parseSavedSeq(await ctx.storage.get(seqStorageKey(session.id)));
+          tab.state = onAttached(tab.state, session, savedSeq);
+          await subscribeSession(tab, session.id, savedSeq);
+          if (!session.running) {
+            tab.term.write(formatExitLine(session.exitCode));
+          }
+          if (session.id === saved.active || initialActiveId === null) {
+            initialActiveId = tab.localId;
+          }
+        }
+        activateTab(initialActiveId!);
+      } else {
+        const tab = createSubTab();
+        activateTab(tab.localId);
+        await startFreshSession(tab);
+      }
+    } catch (err) {
+      const tab = createSubTab();
+      tab.state = onError(tab.state, err);
+      activateTab(tab.localId);
+    }
+  };
 
   await attachOrOpen();
 }

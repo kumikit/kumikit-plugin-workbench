@@ -8,12 +8,58 @@
 import {
   isComposing,
   type Dispose,
+  type InspectorProps,
   type PluginContext,
   type PortListener,
   type ThreadAddress,
   type ViewProps,
   type WebviewHandle,
 } from '@kumikit/ui-sdk';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function makePickIcon(doc: Document): SVGSVGElement {
+  const svg = doc.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('width', '14');
+  svg.setAttribute('height', '14');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.5');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  const frame = doc.createElementNS(SVG_NS, 'path');
+  frame.setAttribute('d', 'M13.5 7.5V3.5a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h4');
+  const cursor = doc.createElementNS(SVG_NS, 'path');
+  cursor.setAttribute('d', 'M8.5 8.5L14 10.5l-2.4.9-.9 2.4-2.2-5.3Z');
+  svg.append(frame, cursor);
+  return svg;
+}
+
+function makeExternalIcon(doc: Document): SVGSVGElement {
+  const svg = doc.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('width', '14');
+  svg.setAttribute('height', '14');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.5');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  const box = doc.createElementNS(SVG_NS, 'path');
+  box.setAttribute('d', 'M12 9v3.5a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1H7');
+  const arrow = doc.createElementNS(SVG_NS, 'polyline');
+  arrow.setAttribute('points', '9.5 2.5 13.5 2.5 13.5 6.5');
+  const diag = doc.createElementNS(SVG_NS, 'line');
+  diag.setAttribute('x1', '7');
+  diag.setAttribute('y1', '9');
+  diag.setAttribute('x2', '13.5');
+  diag.setAttribute('y2', '2.5');
+  svg.append(box, arrow, diag);
+  return svg;
+}
 
 import { parseAddress, titleFromUrl, toDisplayUrl, type ParsedAddress } from './address';
 import { formatPickedElement } from './picker';
@@ -51,15 +97,17 @@ function readArgs(raw: unknown): BrowserViewArgs {
 
 export function mountBrowserView(
   ctx: PluginContext,
-  props: ViewProps,
+  props: ViewProps | InspectorProps,
   registry: BrowserViewRegistry,
   el: HTMLElement,
 ): Dispose {
   const doc = el.ownerDocument;
-  const initialArgs = readArgs(props.args);
+  const viewHandle = 'view' in props ? props.view : undefined;
+  const initialArgs = readArgs('args' in props ? props.args : undefined);
   const connectionId = props.connection.id;
   const workspace = props.workspace ?? initialArgs.workspace;
-  const thread = props.thread;
+  const thread = 'thread' in props ? props.thread : 'address' in props ? props.address?.thread : undefined;
+  const viewKey = viewHandle?.key ?? `inspector:${connectionId}:${workspace ?? ''}`;
 
   let browserFallback = typeof ctx.ui.webview !== 'function';
   let handle: WebviewHandle | undefined;
@@ -127,19 +175,19 @@ export function mountBrowserView(
 
   const pickBtn = doc.createElement('button');
   pickBtn.type = 'button';
-  pickBtn.className = 'kk-browser-btn';
+  pickBtn.className = 'kk-browser-btn kk-browser-icon-btn';
   pickBtn.setAttribute('aria-label', 'Pick element');
   pickBtn.setAttribute('aria-pressed', 'false');
   pickBtn.title = 'Pick an element on the page to insert into the composer';
-  pickBtn.textContent = 'Pick';
+  pickBtn.append(makePickIcon(doc));
   pickBtn.disabled = true;
 
   const externalBtn = doc.createElement('button');
   externalBtn.type = 'button';
-  externalBtn.className = 'kk-browser-btn';
-  externalBtn.setAttribute('aria-label', 'Open in browser');
+  externalBtn.className = 'kk-browser-btn kk-browser-icon-btn';
+  externalBtn.setAttribute('aria-label', 'Open in system browser');
   externalBtn.title = 'Open in system browser';
-  externalBtn.textContent = 'Open externally';
+  externalBtn.append(makeExternalIcon(doc));
   externalBtn.disabled = true;
 
   actions.append(pickBtn, externalBtn);
@@ -197,14 +245,16 @@ export function mountBrowserView(
     reloadBtn.disabled = !hasPage;
     pickBtn.disabled = !hasPage || typeof handle?.pick !== 'function';
     pickBtn.setAttribute('aria-pressed', picking ? 'true' : 'false');
-    externalBtn.textContent = browserFallback ? 'Open in new tab' : 'Open externally';
+    const externalLabel = browserFallback ? 'Open in new tab' : 'Open in system browser';
+    externalBtn.setAttribute('aria-label', externalLabel);
+    externalBtn.title = externalLabel;
     externalBtn.disabled = !currentOpenableUrl || typeof ctx.ui.openExternal !== 'function';
   }
 
   function saveArgs(url: string): void {
     const next: BrowserViewArgs = { url };
     if (workspace) next.workspace = workspace;
-    props.view.setArgs(next);
+    viewHandle?.setArgs(next);
   }
 
   function enterFallbackMode(url?: string): void {
@@ -217,7 +267,7 @@ export function mountBrowserView(
       currentOpenableUrl = url;
       addressInput.value = url;
       startPage.setFallbackUrl(url);
-      props.view.setTitle(titleFromUrl(url));
+      viewHandle?.setTitle(titleFromUrl(url));
     }
     syncToolbar();
   }
@@ -246,27 +296,27 @@ export function mountBrowserView(
       handle = created;
       offHandle = created.onEvent((ev) => {
         if (unmounted) return;
-        registry.touch(props.view.key);
+        registry.touch(viewKey);
         if (ev.kind === 'loading') {
           const display = toDisplayUrl(ev.url, target.getProxyMapping());
           currentDisplayUrl = display;
           currentOpenableUrl = ev.url;
           if (doc.activeElement !== addressInput) addressInput.value = display;
-          props.view.setStatus('running');
+          viewHandle?.setStatus('running');
           syncToolbar();
         } else if (ev.kind === 'loaded') {
           const display = toDisplayUrl(ev.url, target.getProxyMapping());
           currentDisplayUrl = display;
           currentOpenableUrl = ev.url;
           if (doc.activeElement !== addressInput) addressInput.value = display;
-          props.view.setStatus('idle');
-          if (!created.title) props.view.setTitle(titleFromUrl(display));
+          viewHandle?.setStatus('idle');
+          if (!created.title) viewHandle?.setTitle(titleFromUrl(display));
           saveArgs(display);
           syncToolbar();
         } else if (ev.kind === 'title') {
-          props.view.setTitle(ev.title || titleFromUrl(currentDisplayUrl));
+          viewHandle?.setTitle(ev.title || titleFromUrl(currentDisplayUrl));
         } else if (ev.kind === 'blocked') {
-          props.view.setStatus('idle');
+          viewHandle?.setStatus('idle');
           showBanner(`Navigation blocked: ${ev.url}`, 'warning');
         } else if (ev.kind === 'new_window') {
           showBanner(`Blocked popup window: ${ev.url}`, 'info');
@@ -293,14 +343,14 @@ export function mountBrowserView(
     navAbort = controller;
 
     hideBanner();
-    registry.touch(props.view.key);
+    registry.touch(viewKey);
     currentDisplayUrl = parsed.url;
     currentOpenableUrl = parsed.url;
     addressInput.value = parsed.url;
 
     if (browserFallback) {
       startPage.setFallbackUrl(parsed.url);
-      props.view.setTitle(titleFromUrl(parsed.url));
+      viewHandle?.setTitle(titleFromUrl(parsed.url));
       saveArgs(parsed.url);
       syncToolbar();
       return;
@@ -311,12 +361,12 @@ export function mountBrowserView(
       if (unmounted || controller.signal.aborted) return;
       currentDisplayUrl = loc.url;
       addressInput.value = loc.url;
-      props.view.setTitle(loc.title || titleFromUrl(loc.url));
+      viewHandle?.setTitle(loc.title || titleFromUrl(loc.url));
       saveArgs(loc.url);
       syncToolbar();
     } catch (e: unknown) {
       if (unmounted || controller.signal.aborted) return;
-      props.view.setStatus('idle');
+      viewHandle?.setStatus('idle');
       if (!browserFallback) {
         showBanner(e instanceof Error ? e.message : String(e), 'danger');
       }
@@ -442,13 +492,13 @@ export function mountBrowserView(
   });
 
   const unregister = registry.register({
-    key: props.view.key,
+    key: viewKey,
     connection: connectionId,
     workspace,
     thread,
     target,
     lastActiveAt: Date.now(),
-    close: () => props.view.close(),
+    close: () => viewHandle?.close(),
   });
 
   syncToolbar();

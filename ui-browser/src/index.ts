@@ -129,6 +129,34 @@ export interface ActivateOptions {
   styles?: boolean;
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function makeGlobeIcon(doc: Document): SVGSVGElement {
+  const svg = doc.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('width', '14');
+  svg.setAttribute('height', '14');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.5');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  const circle = doc.createElementNS(SVG_NS, 'circle');
+  circle.setAttribute('cx', '8');
+  circle.setAttribute('cy', '8');
+  circle.setAttribute('r', '6');
+  const hline = doc.createElementNS(SVG_NS, 'line');
+  hline.setAttribute('x1', '2');
+  hline.setAttribute('y1', '8');
+  hline.setAttribute('x2', '14');
+  hline.setAttribute('y2', '8');
+  const meridian = doc.createElementNS(SVG_NS, 'path');
+  meridian.setAttribute('d', 'M8 2a9.5 9.5 0 0 1 0 12A9.5 9.5 0 0 1 8 2Z');
+  svg.append(circle, hline, meridian);
+  return svg;
+}
+
 export function activateBrowser(ctx: PluginContext, options: ActivateOptions = {}): Dispose {
   const unlinkStyles = options.styles === false ? () => {} : linkStyles();
   const views = new ViewStore();
@@ -136,8 +164,32 @@ export function activateBrowser(ctx: PluginContext, options: ActivateOptions = {
   const unregisterView = ctx.slots.register('view', {
     id: VIEW_ID,
     title: 'Browser',
+    scope: 'global',
+    placements: ['view', 'inspector.tab'],
     mount(el, props) {
       return mountBrowserView(ctx, props, views, el);
+    },
+  });
+
+  const unregisterStatus = ctx.slots.register('statusbar.item', {
+    id: 'browser-button',
+    mount(el) {
+      const doc = el.ownerDocument;
+      const btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = 'kk-browser-status-btn';
+      btn.setAttribute('aria-label', 'Open browser');
+      btn.title = 'Open browser';
+      btn.append(makeGlobeIcon(doc));
+      btn.addEventListener('click', () => {
+        if (typeof ctx.ui.openView !== 'function') {
+          ctx.notify('Opening views is not available in this window.', 'warning');
+          return;
+        }
+        ctx.ui.openView(VIEW_ID, undefined, { reuse: true });
+      });
+      el.replaceChildren(btn);
+      return () => el.replaceChildren();
     },
   });
 
@@ -182,6 +234,7 @@ export function activateBrowser(ctx: PluginContext, options: ActivateOptions = {
   return () => {
     unregisterTools();
     unregisterCommand();
+    unregisterStatus();
     unregisterView();
     views.clear();
     unlinkStyles();

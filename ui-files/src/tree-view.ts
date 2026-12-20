@@ -5,7 +5,7 @@
  */
 import { fileIcon, parentDir, type TreeEntry, type TreeModel } from './tree';
 
-export type RowAction = 'open' | 'copy-path' | 'copy-rel' | 'insert-composer';
+export type RowAction = 'open' | 'open-pinned' | 'copy-path' | 'copy-rel' | 'insert-composer';
 
 export interface TreeViewCallbacks {
   loadFolder(dirPath: string): Promise<void>;
@@ -117,6 +117,15 @@ export function mountTreeView(
           callbacks.onAction('open', row.entry);
         }
       });
+
+      if (!isDir) {
+        el.addEventListener('dblclick', (e) => {
+          e.preventDefault();
+          model.selectedPath = row.entry.path;
+          render();
+          callbacks.onAction('open-pinned', row.entry);
+        });
+      }
 
       el.addEventListener('contextmenu', (e) => {
         e.preventDefault();

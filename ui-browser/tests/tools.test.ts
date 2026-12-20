@@ -366,8 +366,8 @@ describe('tool -> WebviewHandle mapping', () => {
     const ctx = {
       id: 'kumikit.ui-browser',
       slots: {
-        register: (_slot: string, contrib: { mount: (el: HTMLElement, props: ViewProps) => Dispose | void }) => {
-          viewMount = contrib.mount;
+        register: (slot: string, contrib: { mount: (el: HTMLElement, props: ViewProps) => Dispose | void }) => {
+          if (slot === 'view') viewMount = contrib.mount;
           return () => {};
         },
       },
@@ -460,8 +460,8 @@ describe('tool -> WebviewHandle mapping', () => {
     const ctx = {
       id: 'kumikit.ui-browser',
       slots: {
-        register: (_slot: string, contrib: { mount: (el: HTMLElement, props: ViewProps) => Dispose | void }) => {
-          viewMount = contrib.mount;
+        register: (slot: string, contrib: { mount: (el: HTMLElement, props: ViewProps) => Dispose | void }) => {
+          if (slot === 'view') viewMount = contrib.mount;
           return () => {};
         },
       },
@@ -532,6 +532,64 @@ describe('tool -> WebviewHandle mapping', () => {
     });
 
     unmountManual?.();
+    dispose();
+  });
+
+  it('registers statusbar.item icon button, inspector.tab placement, and icon-only Pick/External buttons', () => {
+    const registered = new Map<string, { placements?: readonly string[]; mount: (el: HTMLElement, props?: unknown) => Dispose | void }>();
+    const openViewSpy = vi.fn(() => 'view-1');
+    const ctx = {
+      id: 'kumikit.ui-browser',
+      slots: {
+        register: (slot: string, contrib: { placements?: readonly string[]; mount: (el: HTMLElement, props?: unknown) => Dispose | void }) => {
+          registered.set(slot, contrib);
+          return () => {};
+        },
+      },
+      commands: { register: () => () => {}, run: async () => undefined },
+      connection: undefined,
+      threads: { watch: () => () => {} },
+      theme: { tokens: {}, appearance: 'dark' as const, variants: [], choice: { variant: null, appearance: 'dark' as const, reduceMotion: false }, select: () => {}, onChange: () => () => {} },
+      storage: { get: () => undefined, set: () => {}, delete: () => {} },
+      notify: vi.fn(),
+      tools: { handle: () => () => {} },
+      ui: {
+        markdown: () => {},
+        renderItem: () => () => {},
+        openView: openViewSpy,
+        openExternal: vi.fn(async () => true),
+        listPorts: vi.fn(async () => []),
+        webview: vi.fn(() => createFakeWebview('https://example.com', 'Ex')),
+      },
+    } as unknown as PluginContext;
+
+    const dispose = activateBrowser(ctx, { styles: false });
+    expect(registered.get('view')?.placements).toEqual(['view', 'inspector.tab']);
+    expect(registered.has('statusbar.item')).toBe(true);
+
+    // Status bar button renders an icon and opens browser on click.
+    const statusEl = document.createElement('div');
+    const unmountStatus = registered.get('statusbar.item')!.mount(statusEl);
+    const statusBtn = statusEl.querySelector<HTMLButtonElement>('button[aria-label="Open browser"]')!;
+    expect(statusBtn.querySelector('svg')).not.toBeNull();
+    statusBtn.click();
+    expect(openViewSpy).toHaveBeenCalledWith(VIEW_ID, undefined, { reuse: true });
+    unmountStatus?.();
+
+    // Mounting in inspector.tab (no `props.view`) renders icon-only Pick & Open externally buttons.
+    const inspEl = document.createElement('div');
+    const unmountInsp = registered.get('view')!.mount(inspEl, {
+      connection: { id: 'local', ready: true, call: vi.fn(), subscribe: vi.fn(), models: vi.fn() },
+      workspace: 'ws-1',
+      placement: 'inspector.tab',
+    });
+    const pickBtn = inspEl.querySelector<HTMLButtonElement>('button[aria-label="Pick element"]')!;
+    const extBtn = inspEl.querySelector<HTMLButtonElement>('button[aria-label="Open in system browser"]')!;
+    expect(pickBtn.querySelector('svg')).not.toBeNull();
+    expect(pickBtn.textContent?.trim()).toBe('');
+    expect(extBtn.querySelector('svg')).not.toBeNull();
+    expect(extBtn.textContent?.trim()).toBe('');
+    unmountInsp?.();
     dispose();
   });
 });

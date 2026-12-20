@@ -35,14 +35,15 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 8px;
+  padding: 5px 8px;
   border-bottom: 1px solid var(--kk-border-subtle);
-  background: var(--kk-surface-card);
+  background: var(--kk-surface-frame);
   flex-shrink: 0;
 }
 
 .segmented {
   display: inline-flex;
+  align-items: center;
   background: var(--kk-surface-input);
   border: 1px solid var(--kk-border-subtle);
   border-radius: var(--kk-radius-small);
@@ -50,24 +51,42 @@ body {
   gap: 2px;
 }
 
-.seg-btn {
-  border: 0;
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--kk-radius-small);
   background: transparent;
   color: var(--kk-text-secondary);
-  font-family: var(--kk-font-ui);
-  font-size: var(--kk-font-size-small);
-  padding: 2px 8px;
-  border-radius: var(--kk-radius-small);
   cursor: pointer;
 }
 
-.seg-btn[aria-selected='true'] {
-  background: var(--kk-surface-selected);
+.icon-btn:hover:not(:disabled) {
+  background: var(--kk-surface-hover);
   color: var(--kk-text-primary);
-  font-weight: var(--kk-font-weight-strong);
 }
 
-.seg-btn:focus-visible,
+.seg-icon-btn {
+  width: 24px;
+  height: 22px;
+}
+
+.seg-icon-btn[aria-selected='true'],
+.icon-btn[aria-pressed='true'] {
+  background: var(--kk-surface-selected);
+  color: var(--kk-text-primary);
+}
+
+.icon-btn[aria-pressed='true'] {
+  border-color: var(--kk-accent);
+  color: var(--kk-accent);
+}
+
+.icon-btn:focus-visible,
 .btn:focus-visible,
 .input:focus-visible,
 .tree-host:focus-visible,
@@ -82,7 +101,7 @@ body {
 .preview-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
