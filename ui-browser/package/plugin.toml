@@ -2,7 +2,7 @@
 # (docs/spec/07-ui-plugins.md, ADR 0042, ADR 0051, issue #63).
 id = "kumikit.ui-browser"
 name = "Browser"
-version = "0.1.0"
+version = "0.1.1"
 description = "Preview web pages and local dev servers in a Browser view, pick elements into the composer, and let agents drive pages."
 license = "MIT"
 repository = "https://github.com/kumikit/kumikit-plugin-workbench"

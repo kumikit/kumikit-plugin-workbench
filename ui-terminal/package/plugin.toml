@@ -1,7 +1,7 @@
 # Sandboxed Level 2 panel for interactive terminals (docs/spec/07-ui-plugins.md, ADR 0041, issue #62).
 id = "kumikit.ui-terminal"
 name = "Terminal"
-version = "0.1.0"
+version = "0.1.1"
 description = "Interactive terminal tabs powered by xterm.js and kernel-owned PTY sessions from kumikit.terminal."
 license = "MIT"
 repository = "https://github.com/kumikit/kumikit-plugin-workbench"
