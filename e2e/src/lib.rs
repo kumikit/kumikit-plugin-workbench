@@ -188,7 +188,7 @@ impl Core {
         self.call(
             "core.hello",
             json!({
-                "protocol": "0.25",
+                "protocol": "0.27",
                 "client": { "name": "kumikit-workbench-e2e", "version": "0" }
             }),
         );
