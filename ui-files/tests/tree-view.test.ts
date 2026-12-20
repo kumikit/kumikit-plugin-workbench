@@ -68,4 +68,29 @@ describe('tree-view DOM keyboard navigation', () => {
     handle.destroy();
     host.remove();
   });
+
+  it('opens a file as preview on single click and pinned on double click', () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const model = new TreeModel();
+    model.setEntries('', [{ name: 'README.md', path: 'README.md', kind: 'file', size: 42 }]);
+    const actions: { action: RowAction; path: string }[] = [];
+    const handle = mountTreeView(host, model, {
+      loadFolder: async () => {},
+      onAction: (action, entry) => actions.push({ action, path: entry.path }),
+      focusFilter: () => {},
+    });
+    handle.render();
+
+    const row = host.querySelector<HTMLElement>('[data-path="README.md"]')!;
+    row.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    row.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    expect(actions).toEqual([
+      { action: 'open', path: 'README.md' },
+      { action: 'open-pinned', path: 'README.md' },
+    ]);
+
+    handle.destroy();
+    host.remove();
+  });
 });

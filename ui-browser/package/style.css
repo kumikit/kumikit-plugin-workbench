@@ -85,6 +85,35 @@
   background: var(--kk-surface-hover);
 }
 
+.kk-browser-icon-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+}
+
+.kk-browser-status-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--kk-radius-small);
+  background: transparent;
+  color: var(--kk-text-secondary);
+  cursor: pointer;
+}
+
+.kk-browser-status-btn:hover {
+  background: var(--kk-surface-hover);
+  color: var(--kk-text-primary);
+}
+
+.kk-browser-status-btn:focus-visible {
+  outline: 2px solid var(--kk-focus);
+  outline-offset: 1px;
+}
+
 .kk-browser-btn:disabled {
   color: var(--kk-text-muted);
   cursor: default;

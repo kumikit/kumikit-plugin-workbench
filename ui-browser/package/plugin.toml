@@ -18,7 +18,8 @@ automate = true
 
 [contributes]
 slots = [
-  { slot = "view", id = "browser", title = "Browser" },
+  { slot = "view", id = "browser", title = "Browser", scope = "global", placements = ["view", "inspector.tab"] },
+  { slot = "statusbar.item", id = "browser-button" },
 ]
 commands = [
   { id = "kumikit.ui-browser.open", title = "Open browser" },

@@ -8,8 +8,17 @@
 </head>
 <body>
   <div id="terminal-view" class="terminal-root" hidden>
+    <header id="subtab-bar" class="subtab-bar">
+      <div id="subtabs" class="subtabs" role="tablist" aria-label="Terminal sessions"></div>
+      <button id="subtab-add" type="button" class="subtab-add" aria-label="New terminal session" title="New terminal session">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+          <line x1="8" y1="3" x2="8" y2="13"/>
+          <line x1="3" y1="8" x2="13" y2="8"/>
+        </svg>
+      </button>
+    </header>
     <div id="banner" class="banner" role="alert" hidden></div>
-    <div id="term" class="term-host" tabindex="0" aria-label="Interactive terminal"></div>
+    <div id="term-stack" class="term-stack"></div>
   </div>
   <main id="settings-view" class="settings-root" hidden>
     <h1 class="settings-title">Terminal appearance</h1>

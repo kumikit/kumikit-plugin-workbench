@@ -49,11 +49,31 @@ export const REMOTE_REFUSED_MESSAGE =
 
 export const seqStorageKey = (sessionId: string): string => `seq:${sessionId}`;
 
-/** Extracts the saved `session` id from view args if present. */
+/** Extracts the saved `session` id from view args if present (legacy single-session format). */
 export function readSessionArg(args: unknown): string | null {
   if (typeof args !== 'object' || args === null) return null;
   const session = (args as { session?: unknown }).session;
   return typeof session === 'string' && session.length > 0 ? session : null;
+}
+
+/** Extracts saved multi-session sub-tab ids and the active session id from view args. */
+export function readSavedSessions(args: unknown): { sessions: string[]; active: string | null } {
+  if (typeof args !== 'object' || args === null) return { sessions: [], active: null };
+  const obj = args as { sessions?: unknown; active?: unknown; session?: unknown };
+  const sessions: string[] = [];
+  if (Array.isArray(obj.sessions)) {
+    for (const s of obj.sessions) {
+      if (typeof s === 'string' && s.length > 0 && !sessions.includes(s)) sessions.push(s);
+    }
+  }
+  if (sessions.length === 0 && typeof obj.session === 'string' && obj.session.length > 0) {
+    sessions.push(obj.session);
+  }
+  const active =
+    typeof obj.active === 'string' && sessions.includes(obj.active)
+      ? obj.active
+      : (sessions[0] ?? null);
+  return { sessions, active };
 }
 
 /** Parses a persisted sequence number from panel storage. */

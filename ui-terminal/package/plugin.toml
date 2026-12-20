@@ -18,8 +18,8 @@ network = []
 
 [contributes]
 slots = [
-  { slot = "view", id = "terminal", title = "Terminal", placements = ["view", "inspector.tab"] },
-  { slot = "statusbar.button", id = "terminal-button", title = "Terminal", icon = "terminal.svg", text = "Terminal", tooltip = "Open terminal (Ctrl+`)", opens = { in = "tab", view = "terminal" } },
+  { slot = "view", id = "terminal", title = "Terminal", singleton = true, scope = "workspace", placements = ["view", "inspector.tab"] },
+  { slot = "statusbar.button", id = "terminal-button", title = "Terminal", icon = "terminal.svg", tooltip = "Open terminal (Ctrl+`)", opens = { in = "tab", view = "terminal" } },
   { slot = "settings.page", id = "terminal-settings", title = "Terminal" },
 ]
 commands = [

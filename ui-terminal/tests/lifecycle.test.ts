@@ -15,6 +15,7 @@ import {
   onRestarting,
   parseSavedSeq,
   planStartup,
+  readSavedSessions,
   REMOTE_REFUSED_MESSAGE,
   tabMetadata,
   type PtySessionSummary,
@@ -108,5 +109,17 @@ describe('terminal lifecycle state machine', () => {
     expect(isAllowedTerminalLink('https://kumikit.dev/docs')).toBe(true);
     expect(isAllowedTerminalLink('http://example.com')).toBe(false);
     expect(isAllowedTerminalLink('javascript:alert(1)')).toBe(false);
+  });
+
+  it('reads saved multi-session args and falls back to legacy single session', () => {
+    expect(readSavedSessions({ sessions: ['p1', 'p2', 'p1'], active: 'p2' })).toEqual({
+      sessions: ['p1', 'p2'],
+      active: 'p2',
+    });
+    expect(readSavedSessions({ session: 'legacy_1' })).toEqual({
+      sessions: ['legacy_1'],
+      active: 'legacy_1',
+    });
+    expect(readSavedSessions(undefined)).toEqual({ sessions: [], active: null });
   });
 });

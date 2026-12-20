@@ -20,5 +20,5 @@ network = []
 [contributes]
 slots = [
   { slot = "inspector.tab", id = "files", title = "Files", placements = ["inspector.tab", "sidebar.section"] },
-  { slot = "view", id = "file", title = "File", palette = false },
+  { slot = "view", id = "file", title = "File", palette = false, scope = "workspace" },
 ]
