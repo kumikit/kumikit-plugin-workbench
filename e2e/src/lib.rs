@@ -334,7 +334,7 @@ pub fn install_dummy_agent(core: &mut Core, bins: &Bins) {
     std::fs::create_dir_all(&agent_stage).unwrap();
     std::fs::write(
         agent_stage.join("plugin.toml"),
-        "id = \"test.wb-agent\"\nname = \"Workbench agent\"\nversion = \"0.1.0\"\nkind = [\"provider\"]\napi = \"^0.2\"\n\
+        "id = \"test.wb-agent\"\nname = \"Workbench agent\"\nversion = \"0.1.0\"\nkind = [\"provider\"]\napi = \"^0.6\"\n\
          [permissions]\nspawn = [\"fake-acp-agent\"]\n\
          [contributes]\nproviders = [{ id = \"agent\", name = \"Agent\", acp = { command = \"fake-acp-agent\", args = [] } }]\n",
     )
